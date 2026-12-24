@@ -1,0 +1,51 @@
+name: Build Misson Peace APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: 8.7
+
+      - name: Download Three.js locally into assets
+        run: |
+          mkdir -p app/src/main/assets
+          if [ ! -f app/src/main/assets/three.min.js ]; then
+            curl -L -o app/src/main/assets/three.min.js https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js
+          fi
+          ls -lh app/src/main/assets/
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --stacktrace
+
+      - name: Read version and rename APK
+        id: meta
+        run: |
+          VER=$(grep -oP 'versionName\s+"\K[^"]+' app/build.gradle || echo "0.5")
+          APK_NAME="MissonPeace-v${VER}-debug.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$APK_NAME"
+          echo "apk_name=$APK_NAME" >> $GITHUB_OUTPUT
+          echo "ver=$VER" >> $GITHUB_OUTPUT
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MissonPeace-v${{ steps.meta.outputs.ver }}
+          path: ${{ steps.meta.outputs.apk_name }}
