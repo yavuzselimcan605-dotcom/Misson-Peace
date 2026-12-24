@@ -50,6 +50,13 @@ jobs:
         with:
           gradle-version: 8.7
 
+      - name: Ensure debug keystore
+        working-directory: ${{ steps.root.outputs.dir }}
+        run: |
+          if [ ! -f app/debug.keystore ]; then
+            keytool -genkeypair -v -keystore app/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Misson Peace,O=Android,C=TR"
+          fi
+
       - name: Download Three.js locally into assets
         working-directory: ${{ steps.root.outputs.dir }}
         run: |
@@ -67,7 +74,7 @@ jobs:
         id: meta
         working-directory: ${{ steps.root.outputs.dir }}
         run: |
-          VER=$(grep -oP 'versionName\s+"\K[^"]+' app/build.gradle || echo "0.5")
+          VER=$(grep -oP 'versionName\s+"\K[^"]+' app/build.gradle || echo "0.7")
           APK_NAME="MissonPeace-v${VER}-debug.apk"
           cp app/build/outputs/apk/debug/app-debug.apk "$APK_NAME"
           echo "apk_name=$APK_NAME" >> $GITHUB_OUTPUT
