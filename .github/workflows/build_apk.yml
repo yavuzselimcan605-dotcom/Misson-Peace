@@ -13,12 +13,23 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Auto-unzip project if uploaded as ZIP
+        run: |
+          if [ ! -f settings.gradle ] && [ ! -f settings.gradle.kts ]; then
+            ZIP_FILE=$(find . -maxdepth 2 -name "*.zip" | head -n 1)
+            if [ -n "$ZIP_FILE" ]; then
+              echo "Bulunan ZIP: $ZIP_FILE"
+              mkdir -p _project
+              unzip -o "$ZIP_FILE" -d _project
+            fi
+          fi
+
       - name: Find Android project root
         id: root
         run: |
           SG=$(find . -name "settings.gradle" -o -name "settings.gradle.kts" | head -n 1)
           if [ -z "$SG" ]; then
-            echo "::error::Depoda settings.gradle bulunamadi! ZIP icerigini cikarip yuklediginizden emin olun."
+            echo "::error::Ne settings.gradle ne de acilabilir bir ZIP bulunamadi!"
             exit 1
           fi
           PROJ_DIR=$(dirname "$SG")
