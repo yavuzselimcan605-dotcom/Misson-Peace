@@ -5,6 +5,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -69,6 +72,15 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk "$APK_NAME"
           echo "apk_name=$APK_NAME" >> $GITHUB_OUTPUT
           echo "ver=$VER" >> $GITHUB_OUTPUT
+
+      - name: Create Release and Upload APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.meta.outputs.ver }}
+          name: Misson Peace v${{ steps.meta.outputs.ver }}
+          body: "Otomatik oluşturulan sürüm: **${{ steps.meta.outputs.apk_name }}**"
+          files: ${{ steps.root.outputs.dir }}/${{ steps.meta.outputs.apk_name }}
+          make_latest: true
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
